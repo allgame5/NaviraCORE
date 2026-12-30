@@ -1,4 +1,7 @@
 .gradle/
 build/
+server/data/
+node_modules/
+.env
 .idea/
 *.iml

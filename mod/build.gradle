@@ -15,6 +15,15 @@ dependencies {
 	// Beides bringt das Spiel mit. Minecraft selbst wird nicht gebraucht, deshalb passt die Jar zu jeder Version.
 	compileOnly "net.fabricmc:fabric-loader:${loader_version}"
 	compileOnly 'com.google.code.gson:gson:2.10.1'
+	testImplementation "net.fabricmc:fabric-loader:${loader_version}"
+	testImplementation 'com.google.code.gson:gson:2.10.1'
+}
+
+// Klassenpfad für launcher/test/java.test.ts, das die Mod und den Launcher gegeneinander prüft.
+tasks.register('probeClasspath') {
+	dependsOn 'testClasses'
+	def path = sourceSets.test.runtimeClasspath
+	doLast { println path.asPath }
 }
 
 processResources {

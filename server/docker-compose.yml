@@ -1,0 +1,21 @@
+# Eigener Name, damit sich nichts mit dem Server von NaviraSOCIALS vermischt (dessen Ordner heißt auch „server“).
+name: naviracore
+services:
+  core:
+    build: .
+    restart: unless-stopped
+    ports: ["${CORE_PORT:-6467}:8080"]
+    volumes: ["data:/data"]
+    environment:
+      PUBLIC_ADDRESS: "${PUBLIC_ADDRESS:-94.75.223.102:6467}" # nur für die Anzeige der Adresse im Protokoll
+    # Abschottung: Selbst wer in das Programm einbricht, kommt nicht weiter.
+    init: true
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+
+volumes:
+  data:

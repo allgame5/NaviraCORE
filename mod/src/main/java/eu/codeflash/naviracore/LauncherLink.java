@@ -8,6 +8,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -22,12 +23,20 @@ import net.fabricmc.loader.api.ModContainer;
 final class LauncherLink {
 	private static final long RETRY_MILLIS = 15_000;
 	private static volatile OutputStream out;
+	private static volatile boolean started;
+	/** Beendete Verbindungsversuche */
+	private static final AtomicInteger attempts = new AtomicInteger();
 
 	private LauncherLink() {
 	}
 
 	static boolean connected() {
 		return out != null;
+	}
+
+	/** Kümmert sich der Launcher um den Abgleich? Kurz nach dem Start baut sich die Leitung vielleicht noch auf. */
+	static boolean expected() {
+		return out != null || attempts.get() == 0 && started;
 	}
 
 	static void start() {
@@ -37,6 +46,7 @@ final class LauncherLink {
 		String token = link.substring(link.indexOf(':') + 1);
 		Thread thread = new Thread(() -> run(port, token), "NaviraCORE-Launcher");
 		thread.setDaemon(true);
+		started = true;
 		thread.start();
 	}
 
@@ -53,6 +63,7 @@ final class LauncherLink {
 				// Der Launcher ist zu oder startet gerade neu.
 			} finally {
 				out = null;
+				attempts.incrementAndGet();
 			}
 			try {
 				Thread.sleep(RETRY_MILLIS);
