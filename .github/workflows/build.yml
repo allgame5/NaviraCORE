@@ -1,10 +1,11 @@
 name: Build
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -38,14 +39,19 @@ jobs:
         uses: actions/upload-artifact@v7
         with: { name: NaviraCORE, path: mod/build/libs/NaviraCORE.jar, if-no-files-found: error }
 
-  # Ein Tag wie v1.0.0 legt ein Release an.
+  # Neue Versionsnummer auf main: Release anlegen. Ein vorhandenes bleibt unverändert, die Mods verlassen sich darauf.
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
-        with: { name: NaviraCORE }
+        with: { name: NaviraCORE, path: dist }
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" NaviraCORE.jar --generate-notes --repo "$GITHUB_REPOSITORY"
+        run: |
+          tag="v$(sed -n 's/^mod_version=//p' mod/gradle.properties)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" dist/NaviraCORE.jar --target "$GITHUB_SHA" --title "NaviraCORE $tag" --generate-notes

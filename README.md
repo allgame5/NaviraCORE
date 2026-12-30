@@ -80,8 +80,8 @@ Mods sie mit, lädt Fabric nur die neueste.
 
 Ändert sich ein Format, müssen `mod/` und `launcher/` zusammenpassen. `launcher/test/java.test.ts` prüft das bei jedem Push.
 
-Eine neue Version: `mod_version` in `mod/gradle.properties` erhöhen und einen Tag wie `v1.0.1` hochladen, das legt das
-Release an. Danach in den Mods `core_version` anheben. Im Launcher `src/main/naviracore/` durch den Inhalt von `launcher/`
+Eine neue Version: `mod_version` in `mod/gradle.properties` erhöhen und auf `main` hochladen, der Build legt dann
+das Release an. Danach in den Mods `core_version` anheben. Im Launcher `src/main/naviracore/` durch den Inhalt von `launcher/`
 ohne `test/` ersetzen und die Version in `.github/workflows/build.yml` anpassen.
 
 Server lokal testen: `cd server && TLS=0 ALLOW_OFFLINE=1 npm start`. `ALLOW_OFFLINE` nie öffentlich verwenden, damit kann
