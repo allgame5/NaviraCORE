@@ -20,7 +20,7 @@ public final class NaviraCore {
 		return new SettingsFile("mods/" + modId + ".json");
 	}
 
-	/** Aussehen für Launcher und alle Mods. {@code accent}: navira, violet, pink, coral oder green. */
+	/** Aussehen für Launcher und alle Mods. {@code theme}: winter, autumn, bamboo, coral oder city. */
 	public static SettingsFile design() {
 		return new SettingsFile("design.json");
 	}

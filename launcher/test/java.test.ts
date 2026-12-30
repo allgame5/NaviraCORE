@@ -81,15 +81,15 @@ test('Die Mod gleicht ohne Launcher ab, danach macht der Launcher weiter', optio
     return extra
   }
   const [pc1, pc2] = [folder(), folder()]
-  on(pc1, () => changeShared('design.json', { accent: 'pink' }))
+  on(pc1, () => changeShared('design.json', { theme: 'pink' }))
   await launcher(pc1, { 'launcher#language': 'de' })
 
   // PC 2: einmal im Launcher eingerichtet, danach startet das Spiel aus einem anderen Launcher
   await launcher(pc2, { 'launcher#language': 'de' })
-  on(pc1, () => changeShared('design.json', { accent: 'grün & <schön>' }))
+  on(pc1, () => changeShared('design.json', { theme: 'grün & <schön>' }))
   await launcher(pc1, { 'launcher#language': 'en' })
   assert.equal(await java(pc2, ['sync', uuid, 'Anna']), 'true')
-  assert.equal(on(pc2, () => readShared('design.json')).accent, 'grün & <schön>')
+  assert.equal(on(pc2, () => readShared('design.json')).theme, 'grün & <schön>')
   await java(pc2, ['put', 'navirasocials', 'windowSize', 'large'])
   assert.equal(await java(pc2, ['sync', uuid, 'Anna']), 'true')
   await launcher(pc1, { 'launcher#language': 'en' })

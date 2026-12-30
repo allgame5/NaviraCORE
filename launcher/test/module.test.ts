@@ -60,10 +60,10 @@ test('Gemeinsamer Ordner: „local.“ bleibt hier, fremde Namen werden nicht ge
   changeShared('mods/navirasocials.json', { volume: 80 })
   assert.deepEqual(readAllShared(), { 'mods/navirasocials.json#sounds': false, 'mods/navirasocials.json#volume': 80 })
   const other = writeAllShared({
-    'design.json#accent': 'pink', '../boese.json#x': 1, 'mods/../../x.json#x': 1, 'mods/a.json#local.x': 1, 'neu#x': 1
+    'design.json#theme': 'pink', '../boese.json#x': 1, 'mods/../../x.json#x': 1, 'mods/a.json#local.x': 1, 'neu#x': 1
   })
   assert.deepEqual(other, ['../boese.json#x', 'mods/../../x.json#x', 'mods/a.json#local.x', 'neu#x'])
-  assert.deepEqual(readShared('design.json'), { accent: 'pink' })
+  assert.deepEqual(readShared('design.json'), { theme: 'pink' })
 })
 
 test('Minecraft-Einstellungen wandern in beide Richtungen, eigene bleiben je Instanz', () => {

@@ -53,14 +53,14 @@ function newPc(values: Values, code: string | null, name = 'Anna', address = `12
 test('Zwei PCs und ein echter Server über TLS', async () => {
   let app = await startServer()
   const code = newSyncCode()
-  const a = newPc({ 'design.json#accent':'pink', key:'J' }, null)
+  const a = newPc({ 'design.json#theme':'pink', key:'J' }, null)
   await until(() => a.client.state.status==='setup','setup')
   assert.equal(a.client.state.remote,false)
   a.code = code
   await a.client.run()
   assert.equal(a.client.state.status,'ready')
   // neuer PC mit Standardwerten: Server gewinnt, eigenes kommt dazu
-  const b = newPc({ 'design.json#accent':'navira', key:'SPACE', nurB: 1 }, null)
+  const b = newPc({ 'design.json#theme':'navira', key:'SPACE', nurB: 1 }, null)
   await until(() => b.client.state.status==='setup','b setup')
   assert.equal(b.client.state.remote,true)
   b.code = newSyncCode()
@@ -69,7 +69,7 @@ test('Zwei PCs und ein echter Server über TLS', async () => {
   assert.equal(b.values.key,'SPACE')
   b.code = code
   await b.client.run()
-  assert.deepEqual(b.values,{ 'design.json#accent':'pink', key:'J', nurB:1 })
+  assert.deepEqual(b.values,{ 'design.json#theme':'pink', key:'J', nurB:1 })
   await until(() => a.values.nurB===1,'a bekommt nurB')
   // live
   a.values.key='K'
@@ -109,7 +109,7 @@ test('Zwei PCs und ein echter Server über TLS', async () => {
   assert.equal(a.client.remote.rev,rev)
   // Server sieht nichts Lesbares
   const row=app.db.get('SELECT * FROM vaults')
-  assert.ok(!Buffer.from(row.box).includes('accent'))
+  assert.ok(!Buffer.from(row.box).includes('theme'))
   assert.ok(!JSON.stringify(row).includes(code))
   // zweiter Account bleibt getrennt
   const c = newPc({}, null, 'Ben')

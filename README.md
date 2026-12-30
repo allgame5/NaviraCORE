@@ -39,7 +39,7 @@ Die Adresse sieht so aus: `94.75.223.102:6467#YatUN8ZH…`. Sie gehört im Launc
 
 | Datei in `~/.navira` | Inhalt |
 | --- | --- |
-| `design.json` | `accent`: `navira`, `violet`, `pink`, `coral` oder `green` |
+| `design.json` | `theme`: `winter`, `autumn`, `bamboo`, `coral` oder `city` |
 | `mods/<mod>.json` | Einstellungen einer Mod |
 | `minecraft.json` | gemeinsame `options.txt`, vom Launcher vor dem Start eingetragen |
 | `keys/` | Geräteschlüssel, Sync-Code und letzter Stand; bleibt auf dem PC |
@@ -55,13 +55,13 @@ settings.flag("sounds", true);
 settings.put(Map.of("sounds", false));
 settings.refresh();                                        // alle 1–2 Sekunden; true = jemand hat etwas geändert
 
-NaviraCore.design().text("accent", "navira");              // gemeinsame Akzentfarbe
+NaviraCore.design().text("theme", "winter");               // gemeinsames Design
 NaviraCore.messageKeys(accountUuid);                       // ver- und entschlüsselt Nachrichten
 ```
 
 Namen mit `local.` am Anfang bleiben auf dem PC, alles andere wird abgeglichen. In die `fabric.mod.json` gehört
-`"naviracore": ">=1.0.0"` unter `depends`, die Jar kommt nach `META-INF/jars`. Bringen mehrere Mods sie mit, lädt Fabric
-nur die neueste.
+`"naviracore": ">=1.0.0"` unter `depends`, die Jar aus dem Release kommt beim Bauen nach `META-INF/jars`. Bringen mehrere
+Mods sie mit, lädt Fabric nur die neueste.
 
 ## Sicherheit
 
@@ -79,7 +79,10 @@ nur die neueste.
 ## Entwickeln
 
 Ändert sich ein Format, müssen `mod/` und `launcher/` zusammenpassen. `launcher/test/java.test.ts` prüft das bei jedem Push.
-Danach die neue `NaviraCORE.jar` nach `libs/` der Mods und den Inhalt von `launcher/` ohne `test/` in den Launcher kopieren.
+
+Eine neue Version: `mod_version` in `mod/gradle.properties` erhöhen und einen Tag wie `v1.0.1` hochladen, das legt das
+Release an. Danach in den Mods `core_version` anheben. Im Launcher `src/main/naviracore/` durch den Inhalt von `launcher/`
+ohne `test/` ersetzen und die Version in `.github/workflows/build.yml` anpassen.
 
 Server lokal testen: `cd server && TLS=0 ALLOW_OFFLINE=1 npm start`. `ALLOW_OFFLINE` nie öffentlich verwenden, damit kann
 sich jeder als jeder ausgeben.
