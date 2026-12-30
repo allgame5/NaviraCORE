@@ -6,7 +6,7 @@ import type { Json, Values } from './sync-doc.ts'
 /**
  * Der gemeinsame Ordner aller Navira-Mods und des Launchers:
  *
- *   design.json        Aussehen, das alle übernehmen (accent = Akzentfarbe)
+ *   design.json        Aussehen, das alle übernehmen (theme = Design)
  *   minecraft.json     Einstellungen und Tastenbelegung von Minecraft
  *   mods/<mod>.json    Einstellungen einer Mod
  *
