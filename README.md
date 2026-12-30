@@ -1,7 +1,8 @@
 # NaviraCORE
 
 Das Herz aller Navira-Mods: gemeinsame Einstellungen, gemeinsames Design, verschlüsselte Schlüssel und Sync.
-NaviraSOCIALS und NaviraMENUS bringen die Core-Mod in ihrer Jar mit und bleiben beide freiwillig.
+NaviraSOCIALS bringt die Core-Mod in seiner Jar mit, NaviraMENUS braucht sie als eigene Mod daneben. In den Instanzen des
+Navira Launchers ist sie immer dabei, SOCIALS und MENUS bleiben freiwillig.
 
 ```
  NaviraSOCIALS ─┐
