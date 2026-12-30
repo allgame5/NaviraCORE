@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import eu.codeflash.naviracore.sync.CoreSync;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 
 import java.io.IOException;
 import java.net.URI;
@@ -16,7 +17,14 @@ import java.time.Duration;
 public final class CoreEntry implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		LauncherLink.start();
+		JsonObject mods = new JsonObject();
+		for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+			String id = mod.getMetadata().getId();
+			if (id.equals("naviracore") || id.equals("navirasocials") || id.equals("naviramenus")) {
+				mods.addProperty(id, mod.getMetadata().getVersion().getFriendlyString());
+			}
+		}
+		LauncherLink.start(mods);
 		// Aus den Startargumenten, denn die Klassen von Minecraft heißen in jeder Version anders.
 		String[] args = FabricLoader.getInstance().getLaunchArguments(false);
 		String uuid = argument(args, "--uuid");

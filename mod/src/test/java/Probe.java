@@ -1,4 +1,4 @@
-import eu.codeflash.naviracore.CoreEntry;
+import eu.codeflash.naviracore.LinkProbe;
 import eu.codeflash.naviracore.NaviraCore;
 import eu.codeflash.naviracore.SettingsFile;
 import eu.codeflash.naviracore.crypto.MessageKeys;
@@ -23,7 +23,7 @@ public final class Probe {
 			case "put" -> NaviraCore.settings(a[1]).put(Map.of(a[2], a[3]));
 			case "sync" -> System.out.println(new CoreSync(a[1], a[2], id -> {}, () -> false).once());
 			case "link" -> {
-				new CoreEntry().onInitializeClient();
+				LinkProbe.start();
 				for (int i = 0; i < 100 && !NaviraCore.launcherConnected(); i++) Thread.sleep(20);
 				System.out.println(NaviraCore.launcherConnected());
 				SettingsFile settings = NaviraCore.settings("test");

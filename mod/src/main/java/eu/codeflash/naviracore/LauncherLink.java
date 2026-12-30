@@ -12,8 +12,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
 
 /**
  * Leitung zum Navira Launcher, eine JSON-Zeile je Meldung (Gegenstück: game-link.ts). Der Launcher gibt beim Start Port und
@@ -39,23 +37,24 @@ final class LauncherLink {
 		return out != null || attempts.get() == 0 && started;
 	}
 
-	static void start() {
+	/** mods: geladene Navira-Mods mit ihrer Version */
+	static void start(JsonObject mods) {
 		String link = System.getenv("NAVIRA_LINK");
 		if (link == null || !link.matches("\\d{1,5}:[0-9a-f]{64}")) return;
 		int port = Integer.parseInt(link.substring(0, link.indexOf(':')));
 		String token = link.substring(link.indexOf(':') + 1);
-		Thread thread = new Thread(() -> run(port, token), "NaviraCORE-Launcher");
+		Thread thread = new Thread(() -> run(port, token, mods), "NaviraCORE-Launcher");
 		thread.setDaemon(true);
 		started = true;
 		thread.start();
 	}
 
-	private static void run(int port, String token) {
+	private static void run(int port, String token, JsonObject mods) {
 		while (!Thread.currentThread().isInterrupted()) {
 			try (Socket socket = new Socket()) {
 				socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 3000);
 				BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-				write(socket.getOutputStream(), hello(token));
+				write(socket.getOutputStream(), hello(token, mods));
 				for (String line; (line = in.readLine()) != null;) {
 					if ("ready".equals(type(line))) out = socket.getOutputStream();
 				}
@@ -81,14 +80,7 @@ final class LauncherLink {
 		}
 	}
 
-	private static JsonObject hello(String token) {
-		JsonObject mods = new JsonObject();
-		for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
-			String id = mod.getMetadata().getId();
-			if (id.equals("naviracore") || id.equals("navirasocials") || id.equals("naviramenus")) {
-				mods.addProperty(id, mod.getMetadata().getVersion().getFriendlyString());
-			}
-		}
+	private static JsonObject hello(String token, JsonObject mods) {
 		JsonObject o = new JsonObject();
 		o.addProperty("t", "hello");
 		o.addProperty("token", token);
