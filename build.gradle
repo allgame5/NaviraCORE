@@ -1,0 +1,31 @@
+plugins {
+	id 'java'
+}
+
+group = 'eu.codeflash'
+version = project.mod_version
+base { archivesName = 'NaviraCORE' }
+
+repositories {
+	maven { url = 'https://maven.fabricmc.net/' }
+	mavenCentral()
+}
+
+dependencies {
+	// Beides bringt das Spiel mit. Minecraft selbst wird nicht gebraucht, deshalb passt die Jar zu jeder Version.
+	compileOnly "net.fabricmc:fabric-loader:${loader_version}"
+	compileOnly 'com.google.code.gson:gson:2.10.1'
+}
+
+processResources {
+	def values = [version: project.version]
+	inputs.properties values
+	filesMatching('fabric.mod.json') { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+jar { archiveVersion = '' }

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "naviracore",
+  "version": "${version}",
+  "name": "NaviraCORE",
+  "description": "Gemeinsame Einstellungen, Design und Schlüssel für alle Navira-Mods.",
+  "authors": ["allgame5"],
+  "contact": { "homepage": "https://navira.codeflash.eu/" },
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["eu.codeflash.naviracore.CoreEntry"] },
+  "depends": { "fabricloader": ">=0.15.11", "minecraft": ">=1.21", "java": ">=21" },
+  "custom": { "modmenu": { "badges": ["library"] } }
+}
