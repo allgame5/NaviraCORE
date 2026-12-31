@@ -55,6 +55,17 @@ final class SyncServer {
 		return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
 	}
 
+	/** Meldet sich über Mojang an. Die Antwort enthält den Zugang {@code token}. */
+	JsonObject signIn(String name, CoreSync.Login login) throws IOException, InterruptedException, GeneralSecurityException {
+		HttpResponse<byte[]> first = request("POST", "/login", null);
+		if (first.statusCode() != 200) throw new IOException("Anmeldung abgelehnt (" + first.statusCode() + ")");
+		String nonce = json(first).get("nonce").getAsString();
+		login.join(loginHash(nonce));
+		HttpResponse<byte[]> r = request("POST", "/login", null, "x-nonce", nonce, "x-name", name);
+		if (r.statusCode() != 200) throw new IOException("Anmeldung abgelehnt (" + r.statusCode() + ")");
+		return json(r);
+	}
+
 	static JsonObject json(HttpResponse<byte[]> r) {
 		return JsonParser.parseString(new String(r.body(), StandardCharsets.UTF_8)).getAsJsonObject();
 	}

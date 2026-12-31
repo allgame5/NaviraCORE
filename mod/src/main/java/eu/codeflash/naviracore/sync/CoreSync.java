@@ -95,11 +95,7 @@ public final class CoreSync {
 	}
 
 	private void signIn() throws IOException, InterruptedException, GeneralSecurityException {
-		String nonce = SyncServer.json(server.request("POST", "/login", null)).get("nonce").getAsString();
-		login.join(server.loginHash(nonce));
-		HttpResponse<byte[]> r = server.request("POST", "/login", null, "x-nonce", nonce, "x-name", name);
-		if (r.statusCode() != 200) throw new IOException("Anmeldung abgelehnt (" + r.statusCode() + ")");
-		JsonObject o = SyncServer.json(r);
+		JsonObject o = server.signIn(name, login);
 		token = o.get("token").getAsString();
 		remember(o);
 	}

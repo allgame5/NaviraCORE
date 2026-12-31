@@ -1,9 +1,10 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp, loginHash } from '../src/app.js';
+import { createApp, loginHash, playerKey } from '../src/app.js';
 
 const KID = 'a'.repeat(32);
 const box = (text) => Buffer.from(text.padEnd(40, '.'));
@@ -99,4 +100,27 @@ test('nach dem Trennen gilt der Zugang nicht mehr, zu viele Anmeldungen werden g
   assert.equal((await a.call('GET')).status, 401);
   for (let i = 0; i < 60; i++) await nonce().catch(() => {});
   assert.equal((await fetch(`${url}/login`, { method: 'POST' })).status, 429);
+});
+
+test('Navira-Logo: nur wer es zeigt, steht in der Liste', async (t) => {
+  const { pc } = await setup(t, { playingMs: 300, listMs: 0 });
+  const a = await pc('Anna'); const b = await pc('Ben');
+  const key = (name) => playerKey(createHash('md5').update(`OfflinePlayer:${name}`).digest('hex')).toString('hex');
+  const ask = async (who, show, have = '') => {
+    const r = await who.call('POST', '/players', { 'x-show': show, 'x-have': have });
+    return { status: r.status, tag: r.headers.get('x-tag'), keys: Buffer.from(await r.arrayBuffer()).toString('hex').match(/.{16}/g) ?? [] };
+  };
+  assert.deepEqual((await ask(a, '1')).keys, [key('Anna')]);
+  const seen = await ask(b, '0'); // sieht andere, zeigt sich aber nicht
+  assert.deepEqual(seen.keys, [key('Anna')]);
+  assert.equal((await ask(b, '0', seen.tag)).status, 204);
+  assert.deepEqual((await ask(b, '1')).keys, [key('Anna'), key('Ben')].sort());
+  assert.deepEqual((await ask(a, '0')).keys, [key('Ben')]);
+  await new Promise((r) => setTimeout(r, 350)); // Ben hat sich nicht mehr gemeldet
+  assert.deepEqual((await ask(a, '0')).keys, []);
+});
+
+test('Navira-Logo: ohne Anmeldung keine Liste', async (t) => {
+  const { url } = await setup(t);
+  assert.equal((await fetch(`${url}/players`, { method: 'POST', headers: { 'x-show': '1' } })).status, 401);
 });

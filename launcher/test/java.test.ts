@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -99,5 +100,17 @@ test('Die Mod gleicht ohne Launcher ab, danach macht der Launcher weiter', optio
   assert.ok(existsSync(join(pc2, 'keys', 'state.box')))
   // Ohne eingerichteten Abgleich passiert nichts.
   assert.equal(await java(folder(), ['sync', uuid, 'Anna']), 'false')
+  await app.close()
+})
+
+test('Die Mod erkennt andere Navira-Spieler', options, async () => {
+  const dataDir = folder()
+  const { tls, pin } = loadTls(dataDir)
+  const app = createApp({ dataDir, tls, pin, offline: true, listMs: 0 })
+  await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', r))
+  const address = `127.0.0.1:${(app.server.address() as AddressInfo).port}#${pin}`
+  const anna = createHash('md5').update('OfflinePlayer:Anna').digest('hex').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
+  // zeigt sich, versteckt sich, zeigt sich, hört auf; danach endet der Thread und die Liste ist leer
+  assert.equal(await java(folder(), ['players', address, anna]), 'true false true false true false')
   await app.close()
 })

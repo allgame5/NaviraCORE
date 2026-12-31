@@ -20,7 +20,7 @@ public final class CoreEntry implements ClientModInitializer {
 		JsonObject mods = new JsonObject();
 		for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
 			String id = mod.getMetadata().getId();
-			if (id.equals("naviracore") || id.equals("navirasocials") || id.equals("naviramenus")) {
+			if (id.equals("naviracore") || id.equals("navirasocials") || id.equals("naviramenus") || id.equals("naviraclient")) {
 				mods.addProperty(id, mod.getMetadata().getVersion().getFriendlyString());
 			}
 		}
@@ -31,7 +31,9 @@ public final class CoreEntry implements ClientModInitializer {
 		String name = argument(args, "--username");
 		String access = argument(args, "--accessToken");
 		if (uuid.replace("-", "").matches("[0-9a-fA-F]{32}") && !name.isEmpty() && access.length() > 20) {
-			new CoreSync(uuid, name, id -> join(access, uuid.replace("-", ""), id), LauncherLink::expected).start();
+			CoreSync.Login login = id -> join(access, uuid.replace("-", ""), id);
+			new CoreSync(uuid, name, login, LauncherLink::expected).start();
+			NaviraCore.signedIn(name, login);
 		}
 	}
 

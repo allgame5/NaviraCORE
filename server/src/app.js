@@ -10,10 +10,15 @@ const MAX_NONCES = 5000;
 const NONCE_MS = 60_000;
 /** So lange darf ein Zugang ohne offene Leitung bestehen. */
 const IDLE_MS = 5 * 60_000;
+/** Wer sich so lange nicht gemeldet hat, spielt nicht mehr. Die Mod meldet sich alle 30 Sekunden. */
+const PLAYING_MS = 90_000;
 const MAX_PER_IP = 60; // Anmeldeschritte je Minute
 
 /** Muss exakt so auch im Launcher stehen (sync-server.ts). Der Fingerabdruck bindet die Anmeldung an genau diesen Server. */
 export const loginHash = (nonce, pin) => createHash('sha1').update(`naviracore|${nonce}|${pin}`).digest('hex');
+
+/** Kurze Prüfsumme statt der UUID, muss exakt so auch in der Mod stehen (Players.java). Wer eine UUID kennt, findet sie damit wieder, auslesen lässt sich keine. */
+export const playerKey = (id) => createHash('sha256').update(`naviracore|player|${id}`).digest().subarray(0, 8);
 
 async function mojangLogin(name, serverId) {
   const url = `https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(name)}&serverId=${serverId}`;
@@ -28,11 +33,13 @@ const offlineLogin = async (name) => createHash('md5').update(`OfflinePlayer:${n
  * Der Server kennt weder Inhalt noch Schlüssel. kid ist nur eine Kennung des Schlüssels, damit
  * niemand mit einem anderen Sync-Code die vorhandenen Daten überschreibt.
  */
-export function createApp({ dataDir, offline = false, tls = null, pin = '', login = offline ? offlineLogin : mojangLogin, beatMs = 25_000 }) {
+export function createApp({ dataDir, offline = false, tls = null, pin = '', login = offline ? offlineLogin : mojangLogin, beatMs = 25_000, playingMs = PLAYING_MS, listMs = 2000 }) {
   const db = openDb(dataDir);
   const nonces = new Map(); // nonce -> Ablauf
   const sessions = new Map(); // token -> {id, token, res, seen, writes}
   const attempts = new Map(); // IP -> Anmeldeschritte in dieser Minute
+
+  let playing = { at: 0, tag: '', body: Buffer.alloc(0) }; // Spieler mit Navira-Logo, höchstens alle listMs neu gesammelt
 
   const current = (id) => db.get('SELECT rev, kid, box FROM vaults WHERE user=?', id);
   const state = (row) => ({ rev: row?.rev ?? 0, kid: row?.kid ?? '' });
@@ -71,7 +78,7 @@ export function createApp({ dataDir, offline = false, tls = null, pin = '', logi
       if (!old) return reply(res, 429, { error: 'too_many_devices' });
       drop(old);
     }
-    const s = { id, token: randomBytes(24).toString('hex'), res: null, seen: Date.now(), writes: { n: 20, t: Date.now() } };
+    const s = { id, token: randomBytes(24).toString('hex'), res: null, seen: Date.now(), shown: 0, writes: { n: 20, t: Date.now() } };
     sessions.set(s.token, s);
     reply(res, 200, { token: s.token, ...state(current(id)) });
   }
@@ -147,6 +154,27 @@ export function createApp({ dataDir, offline = false, tls = null, pin = '', logi
     announce(s);
   }
 
+  function playersNow() {
+    const now = Date.now();
+    if (now - playing.at < listMs) return playing;
+    const ids = new Set();
+    for (const s of sessions.values()) if (now - s.shown < playingMs) ids.add(s.id);
+    const body = Buffer.concat([...ids].map(playerKey).sort(Buffer.compare));
+    playing = { at: now, tag: createHash('sha256').update(body).digest('hex').slice(0, 16), body };
+    return playing;
+  }
+
+  /** Wer gerade mit Navira spielt. x-show: 1 nimmt den eigenen Spieler auf, alles andere heraus. Nichts davon wird gespeichert. */
+  function onPlayers(s, req, res) {
+    const shown = req.headers['x-show'] === '1';
+    if (shown !== s.shown > 0) playing.at = 0;
+    s.shown = shown ? Date.now() : 0;
+    const { tag, body } = playersNow();
+    if (req.headers['x-have'] === tag) { res.writeHead(204, { 'cache-control': 'no-store' }); return res.end(); }
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': body.length, 'cache-control': 'no-store', 'x-tag': tag });
+    res.end(body);
+  }
+
   async function onHttp(req, res) {
     const path = req.url.split('?')[0];
     if (path === '/health') return reply(res, 200, { ok: true });
@@ -156,6 +184,7 @@ export function createApp({ dataDir, offline = false, tls = null, pin = '', logi
     s.seen = Date.now();
     if (path === '/events' && req.method === 'GET') return onEvents(s, req, res);
     if (path === '/state' && req.method === 'GET') return reply(res, 200, state(current(s.id)));
+    if (path === '/players' && req.method === 'POST') return onPlayers(s, req, res);
     if (path === '/sync') return onSync(s, req, res);
     reply(res, 404, { error: 'not_found' });
   }

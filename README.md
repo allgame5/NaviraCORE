@@ -36,6 +36,13 @@ Die Adresse sieht so aus: `94.75.223.102:6467#YatUN8ZH…`. Sie gehört im Launc
 
 **Sichere das Docker-Volume `data`.** Geht der Serverschlüssel darin verloren, brauchen alle eine neue Adresse.
 
+Neue Version des Servers einspielen, alle Daten bleiben erhalten:
+
+```
+git pull
+cd server && docker compose up -d --build
+```
+
 ## Was abgeglichen wird
 
 | Datei in `~/.navira` | Inhalt |
@@ -58,6 +65,9 @@ settings.refresh();                                        // alle 1–2 Sekunde
 
 NaviraCore.design().text("theme", "winter");               // gemeinsames Design
 NaviraCore.messageKeys(accountUuid);                       // ver- und entschlüsselt Nachrichten
+
+NaviraCore.players().watch(true);                          // in jedem Tick auf einem Server; true = sich selbst zeigen
+NaviraCore.players().contains(uuid);                       // spielt dieser Spieler gerade mit Navira? (ab 1.1.0)
 ```
 
 Namen mit `local.` am Anfang bleiben auf dem PC, alles andere wird abgeglichen. In die `fabric.mod.json` gehört
@@ -70,6 +80,9 @@ Mods sie mit, lädt Fabric nur die neueste.
   Server nie sieht. Ohne Code und ohne einen verbundenen PC sind die Daten auf dem Server verloren.
 - **Verbindung:** nur TLS 1.3, geprüft über den Fingerabdruck in der Adresse. Die Anmeldung läuft über Mojang, der Zugang
   zum Minecraft-Konto geht nie an den Sync-Server.
+- **Wer mit Navira spielt:** Für das Logo neben dem Namen merkt sich der Server im Arbeitsspeicher, wer sich in den letzten
+  90 Sekunden gemeldet hat. Er gibt nur Prüfsummen der Spieler heraus und erfährt weder den Minecraft-Server noch, wen man
+  dort sieht. Wer sein Logo ausschaltet, steht nicht in der Liste.
 - **Auf dem PC:** Schlüssel liegen verschlüsselt in `~/.navirasocials`, der Geräteschlüssel dazu getrennt in
   `~/.navira/keys`. Das schützt kopierte oder versehentlich weitergegebene Schlüsseldateien. Gegen ein Schadprogramm, das
   unter demselben Benutzer läuft, hilft es nicht.

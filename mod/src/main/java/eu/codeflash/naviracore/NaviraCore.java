@@ -5,13 +5,35 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import eu.codeflash.naviracore.crypto.MessageKeys;
+import eu.codeflash.naviracore.sync.CoreSync;
+import eu.codeflash.naviracore.sync.Players;
 
 /**
  * Grundlage aller Navira-Mods: gemeinsame Einstellungen, gemeinsames Aussehen, verschlüsselte Schlüssel und die Verbindung
  * zum Launcher. Nutzt keine Klassen von Minecraft, deshalb läuft dieselbe Datei in jeder Version.
  */
 public final class NaviraCore {
+	/** Adresse des Servers samt Fingerabdruck, nicht geheim. Dieselbe steht im Launcher in {@code sync-config.ts}. */
+	private static final String SERVER = "94.75.223.102:6467#f_6Wyhitce4V6GlmS_2CyJeVWGSvYw8Mqz6CbH2ss2A";
+	private static final long PLAYERS_MILLIS = 30_000;
+
+	private static volatile Players players = players("", null);
+
 	private NaviraCore() {
+	}
+
+	private static Players players(String name, CoreSync.Login login) {
+		String other = System.getenv("NAVIRA_CORE_SERVER");
+		return new Players(other == null || other.isEmpty() ? SERVER : other, name, login, PLAYERS_MILLIS);
+	}
+
+	static void signedIn(String name, CoreSync.Login login) {
+		players = players(name, login);
+	}
+
+	/** Wer gerade mit Navira spielt, etwa für ein Logo neben dem Namen. */
+	public static Players players() {
+		return players;
 	}
 
 	/** Einstellungen einer Mod, gespeichert unter {@code ~/.navira/mods/<id>.json}. */
