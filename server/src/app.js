@@ -13,6 +13,19 @@ const IDLE_MS = 5 * 60_000;
 /** Wer sich so lange nicht gemeldet hat, spielt nicht mehr. Die Mod meldet sich alle 30 Sekunden. */
 const PLAYING_MS = 90_000;
 const MAX_PER_IP = 60; // Anmeldeschritte je Minute
+const MAX_OPEN_PER_IP = 60; // offene Leitungen gleichzeitig
+
+/** Hinter einer IPv6-Leitung stecken unzählige Adressen. Gezählt wird deshalb das Netz, nicht die einzelne Adresse. */
+export function netOf(ip) {
+  const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (v4) return v4[1];
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.toLowerCase().split('%')[0].split('::');
+  const a = head ? head.split(':') : [];
+  const b = tail ? tail.split(':') : [];
+  const full = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+}
 
 /** Muss exakt so auch im Launcher stehen (sync-server.ts). Der Fingerabdruck bindet die Anmeldung an genau diesen Server. */
 export const loginHash = (nonce, pin) => createHash('sha1').update(`naviracore|${nonce}|${pin}`).digest('hex');
@@ -33,7 +46,7 @@ const offlineLogin = async (name) => createHash('md5').update(`OfflinePlayer:${n
  * Der Server kennt weder Inhalt noch Schlüssel. kid ist nur eine Kennung des Schlüssels, damit
  * niemand mit einem anderen Sync-Code die vorhandenen Daten überschreibt.
  */
-export function createApp({ dataDir, offline = false, tls = null, pin = '', login = offline ? offlineLogin : mojangLogin, beatMs = 25_000, playingMs = PLAYING_MS, listMs = 2000 }) {
+export function createApp({ dataDir, offline = false, tls = null, pin = '', login = offline ? offlineLogin : mojangLogin, beatMs = 25_000, playingMs = PLAYING_MS, listMs = 2000, maxOpenPerIp = MAX_OPEN_PER_IP }) {
   const db = openDb(dataDir);
   const nonces = new Map(); // nonce -> Ablauf
   const sessions = new Map(); // token -> {id, token, res, seen, writes}
@@ -51,7 +64,7 @@ export function createApp({ dataDir, offline = false, tls = null, pin = '', logi
   const sessionsOf = (id) => [...sessions.values()].filter((s) => s.id === id);
 
   async function onLogin(req, res) {
-    const ip = req.socket.remoteAddress ?? '';
+    const ip = netOf(req.socket.remoteAddress ?? '');
     const n = (attempts.get(ip) ?? 0) + 1;
     attempts.set(ip, n);
     if (n > MAX_PER_IP) return reply(res, 429, { error: 'slow_down' });
@@ -196,8 +209,17 @@ export function createApp({ dataDir, offline = false, tls = null, pin = '', logi
     });
   };
   const options = { requestTimeout: 30_000, headersTimeout: 10_000, maxHeaderSize: 8192 };
-  const server = tls ? https.createServer({ ...options, ...tls, minVersion: 'TLSv1.3' }, handle) : http.createServer(options, handle);
+  const server = tls ? https.createServer({ ...options, ...tls, minVersion: 'TLSv1.3', handshakeTimeout: 10_000 }, handle) : http.createServer(options, handle);
   server.maxConnections = 2000;
+  // Zählt schon vor TLS: Sonst könnte eine einzige Adresse alle Plätze belegen, ohne sich je anzumelden.
+  const open = new Map(); // IP -> offene Leitungen
+  server.on('connection', (socket) => {
+    const ip = netOf(socket.remoteAddress ?? '');
+    const n = (open.get(ip) ?? 0) + 1;
+    if (n > maxOpenPerIp) return socket.destroy();
+    open.set(ip, n);
+    socket.once('close', () => { const left = open.get(ip) - 1; if (left) open.set(ip, left); else open.delete(ip); });
+  });
 
   const beat = setInterval(() => {
     const now = Date.now();

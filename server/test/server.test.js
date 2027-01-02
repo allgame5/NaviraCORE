@@ -124,3 +124,15 @@ test('Navira-Logo: ohne Anmeldung keine Liste', async (t) => {
   const { url } = await setup(t);
   assert.equal((await fetch(`${url}/players`, { method: 'POST', headers: { 'x-show': '1' } })).status, 401);
 });
+
+test('eine Adresse belegt nicht alle Plätze', async (t) => {
+  const { app, url } = await setup(t, { maxOpenPerIp: 3 });
+  const { connect } = await import('node:net');
+  const port = app.server.address().port;
+  const idle = [1, 2, 3].map(() => connect(port, '127.0.0.1').on('error', () => {}));
+  await new Promise((r) => setTimeout(r, 80));
+  await assert.rejects(fetch(`${url}/health`));
+  for (const s of idle) s.destroy();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal((await fetch(`${url}/health`)).status, 200);
+});
